@@ -910,17 +910,17 @@ function loop(ts) {
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  if (state === 'playing' || state === 'dead') {
-    drawBackground(camX);
-    drawGround(camX);
-    for (let p of pipes)     drawPipe(p, camX);
-    for (let p of platforms) drawPlatform(p, camX);
-    for (let c of coins)     drawCoin(c, camX);
-    for (let e of enemies)   drawGoomba(e, camX);
-    drawFlag(camX);
-    drawMario(camX);
-    drawParticles(camX);
+  drawBackground(camX);
+  drawGround(camX);
+  for (let p of pipes)     drawPipe(p, camX);
+  for (let p of platforms) drawPlatform(p, camX);
+  for (let c of coins)     drawCoin(c, camX);
+  for (let e of enemies)   drawGoomba(e, camX);
+  drawFlag(camX);
+  drawMario(camX);
+  drawParticles(camX);
 
+  if (state === 'playing') {
     updateMario();
     updateEnemies();
     updateParticles();

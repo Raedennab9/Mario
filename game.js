@@ -475,7 +475,7 @@ function updateMario() {
     while (safety++ < 40 && isOverlappingSolid(mario.x, mario.y)) {
       mario.y -= 2;
     }
-    mario.vy = -20;
+    mario.vy = -14;
     mario.vx = 0;
     mario.onGround = false;
     pendingSuperJump = false;

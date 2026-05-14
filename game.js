@@ -182,6 +182,8 @@ function initGame() {
   timeLeft  = 400;
   camX      = 0;
   particles = [];
+  pendingSuperJump = false;
+  lastJumpTapTime  = 0;
 
   scoreEl.textContent = '000000';
   coinsEl.textContent = '0';
@@ -280,7 +282,19 @@ function isGap(worldX) {
 
 // ── Input ─────────────────────────────────────────────────────────────────────
 const keys = {};
+const JUMP_KEYS = ['Space','ArrowUp','KeyW'];
+const DOUBLE_TAP_MS = 280;
+let lastJumpTapTime = 0;
+let pendingSuperJump = false;
+
 window.addEventListener('keydown', e => {
+  if (JUMP_KEYS.includes(e.code) && !e.repeat) {
+    const now = performance.now();
+    if (now - lastJumpTapTime < DOUBLE_TAP_MS) {
+      pendingSuperJump = true;
+    }
+    lastJumpTapTime = now;
+  }
   keys[e.code] = true;
   if (['Space','ArrowUp','ArrowLeft','ArrowRight','ArrowDown',
        'KeyW','KeyA','KeyD','KeyS'].includes(e.code)) {
@@ -437,8 +451,15 @@ function updateMario() {
     }
   }
 
-  // Jump
-  if (isJump() && mario.onGround) {
+  // Super jump (double-tap jump): works from any state, escapes wedges
+  if (pendingSuperJump) {
+    mario.vy = -17;
+    mario.onGround = false;
+    pendingSuperJump = false;
+    spawnParticles(mario.x + mario.w / 2, mario.y + mario.h, '#fff', 14);
+    spawnParticles(mario.x + mario.w / 2, mario.y + mario.h, C.qShine, 8);
+  } else if (isJump() && mario.onGround) {
+    // Normal jump
     mario.vy = -11;
     mario.onGround = false;
   }

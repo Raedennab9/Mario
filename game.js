@@ -184,6 +184,7 @@ function initGame() {
   particles = [];
   pendingSuperJump = false;
   lastJumpTapTime  = 0;
+  superFlash       = 0;
 
   scoreEl.textContent = '000000';
   coinsEl.textContent = '0';
@@ -283,14 +284,20 @@ function isGap(worldX) {
 // ── Input ─────────────────────────────────────────────────────────────────────
 const keys = {};
 const JUMP_KEYS = ['Space','ArrowUp','KeyW'];
-const DOUBLE_TAP_MS = 280;
+const DOUBLE_TAP_MS = 400;
 let lastJumpTapTime = 0;
 let pendingSuperJump = false;
+let superFlash = 0; // frames remaining for on-screen "SUPER!" indicator
 
 window.addEventListener('keydown', e => {
   if (JUMP_KEYS.includes(e.code) && !e.repeat) {
     const now = performance.now();
+    // Double-tap detection
     if (now - lastJumpTapTime < DOUBLE_TAP_MS) {
+      pendingSuperJump = true;
+    }
+    // Shift held + jump also triggers super jump (fallback trigger)
+    if (keys['ShiftLeft'] || keys['ShiftRight']) {
       pendingSuperJump = true;
     }
     lastJumpTapTime = now;
@@ -310,6 +317,16 @@ function isJump()  { return keys['Space'] || keys['ArrowUp'] || keys['KeyW']; }
 // ── Physics / collision ───────────────────────────────────────────────────────
 function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+function isOverlappingSolid(x, y) {
+  for (let p of pipes) {
+    if (rectOverlap(x, y, mario.w, mario.h, p.x, p.y, p.w, p.h)) return true;
+  }
+  for (let p of platforms) {
+    if (rectOverlap(x, y, mario.w, mario.h, p.x, p.y, p.w, p.h)) return true;
+  }
+  return false;
 }
 
 function updateMario() {
@@ -451,13 +468,20 @@ function updateMario() {
     }
   }
 
-  // Super jump (double-tap jump): works from any state, escapes wedges
+  // Super jump (double-tap jump or Shift+jump): escapes wedges
   if (pendingSuperJump) {
-    mario.vy = -17;
+    // Free Mario from any horizontal wedge: scan up until clear of all solids
+    let safety = 0;
+    while (safety++ < 40 && isOverlappingSolid(mario.x, mario.y)) {
+      mario.y -= 2;
+    }
+    mario.vy = -20;
+    mario.vx = 0;
     mario.onGround = false;
     pendingSuperJump = false;
-    spawnParticles(mario.x + mario.w / 2, mario.y + mario.h, '#fff', 14);
-    spawnParticles(mario.x + mario.w / 2, mario.y + mario.h, C.qShine, 8);
+    superFlash = 45;
+    spawnParticles(mario.x + mario.w / 2, mario.y + mario.h, '#fff', 16);
+    spawnParticles(mario.x + mario.w / 2, mario.y + mario.h, C.qShine, 10);
   } else if (isJump() && mario.onGround) {
     // Normal jump
     mario.vy = -11;
@@ -945,6 +969,22 @@ function loop(ts) {
     updateMario();
     updateEnemies();
     updateParticles();
+  }
+
+  // "SUPER!" flash on top of everything
+  if (superFlash > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, superFlash / 20);
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#e52521';
+    ctx.lineWidth = 4;
+    ctx.font = 'bold 36px monospace';
+    ctx.textAlign = 'center';
+    const fy = canvas.height / 2 - (45 - superFlash) * 2;
+    ctx.strokeText('SUPER JUMP!', canvas.width / 2, fy);
+    ctx.fillText('SUPER JUMP!',   canvas.width / 2, fy);
+    ctx.restore();
+    superFlash--;
   }
 
   requestAnimationFrame(loop);

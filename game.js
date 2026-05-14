@@ -379,6 +379,12 @@ function updateMario() {
   mario.y  += mario.vy;
   mario.onGround = false;
 
+  // Ceiling clamp so Mario can never leave the top of the screen
+  if (mario.y < 0) {
+    mario.y = 0;
+    if (mario.vy < 0) mario.vy = 0;
+  }
+
   // Ground collision
   const mx1 = mario.x, mx2 = mario.x + mario.w;
   const groundTileLeft  = Math.floor(mx1 / TILE);
@@ -470,13 +476,12 @@ function updateMario() {
 
   // Super jump (double-tap jump or Shift+jump): escapes wedges
   if (pendingSuperJump) {
-    // Free Mario from any horizontal wedge: scan up until clear of all solids
+    // Free Mario from any horizontal wedge: nudge up at most ~half a tile
     let safety = 0;
-    while (safety++ < 40 && isOverlappingSolid(mario.x, mario.y)) {
+    while (safety++ < 8 && isOverlappingSolid(mario.x, mario.y)) {
       mario.y -= 2;
     }
-    mario.vy = -14;
-    mario.vx = 0;
+    mario.vy = -12;
     mario.onGround = false;
     pendingSuperJump = false;
     superFlash = 45;
